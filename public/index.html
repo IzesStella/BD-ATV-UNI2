@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema Bibliotecário</title>
+    <style>
+        /* ESTILO LIMPO E MODERNO */
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; padding: 20px; color: #333; }
+        
+        .layout { display: grid; grid-template-columns: 350px 1fr; gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); height: fit-content; }
+        
+        h2 { margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px; font-size: 1.2rem; color: #444; }
+        input, select, button { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        
+        /* BOTÕES */
+        .btn-add { background: #28a745; color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-add:hover { background: #218838; }
+        
+        .btn-icon { width: auto; padding: 5px 10px; border: none; cursor: pointer; border-radius: 4px; font-size: 0.9rem; }
+        .edit { background: #ffc107; color: #333; }
+        .del { background: #dc3545; color: white; margin-left: 5px; }
+
+        /* LISTAS E TABELAS */
+        .auth-list { max-height: 400px; overflow-y: auto; list-style: none; padding: 0; }
+        .auth-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+        .auth-item:hover { background: #f9f9f9; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.95rem; }
+        th { background: #343a40; color: white; padding: 10px; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #ddd; }
+
+        /* PAGINAÇÃO */
+        .pagination { display: flex; justify-content: center; align-items: center; margin-top: 20px; gap: 10px; }
+        .pagination button { width: auto; background: #007bff; color: white; border: none; cursor: pointer; }
+
+        /* MODAL (POP-UP) */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 10% auto; padding: 20px; border-radius: 8px; width: 90%; max-width: 450px; position: relative; animation: slideIn 0.3s; }
+        .close { float: right; font-size: 28px; cursor: pointer; }
+        @keyframes slideIn { from {transform: translateY(-20px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    
+    <div class="card">
+        <h2>👥 Gerenciar Autores</h2>
+        <input type="text" id="addAuthName" placeholder="Nome do Autor">
+        <input type="date" id="addAuthDate">
+        <input type="text" id="addAuthNat" placeholder="Nacionalidade">
+        <button class="btn-add" onclick="criarAutor()">+ Salvar Autor</button>
+        
+        <hr>
+        <h3>Lista de Autores</h3>
+        <ul id="listaAutores" class="auth-list">
+            </ul>
+    </div>
+
+    <div class="card">
+        <h2>📚 Gerenciar Livros</h2>
+        
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Novo Livro:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <select id="addBookAuth"><option>Carregando autores...</option></select>
+                <input type="text" id="addBookTitle" placeholder="Título">
+                <input type="number" id="addBookYear" placeholder="Ano">
+                <input type="text" id="addBookGenre" placeholder="Gênero">
+            </div>
+            <input type="text" id="addBookIsbn" placeholder="ISBN (Único)">
+            <button class="btn-add" onclick="criarLivro()">+ Adicionar Livro ao Acervo</button>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3>Acervo</h3>
+            <input type="text" id="buscaLivro" placeholder="🔍 Buscar livro..." style="width: 200px; margin:0;" oninput="carregarLivros()">
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Título / Detalhes</th>
+                    <th>Autor</th>
+                    <th>ISBN</th>
+                    <th style="width: 100px;">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaLivros">
+                </tbody>
+        </table>
+
+        <div class="pagination">
+            <button onclick="mudarPagina(-1)">Anterior</button>
+            <span id="pageInfo">1</span>
+            <button onclick="mudarPagina(1)">Próximo</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalLivro" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="fecharModal('modalLivro')">&times;</span>
+        <h2>✏️ Editar Livro Completo</h2>
+        <input type="hidden" id="editBookId">
+        
+        <label>Título:</label>
+        <input type="text" id="editBookTitle">
+        
+        <label>Autor (Pode trocar):</label>
+        <select id="editBookAuth"></select>
+        
+        <div style="display: flex; gap: 10px;">
+            <div><label>Ano:</label><input type="number" id="editBookYear"></div>
+            <div><label>Gênero:</label><input type="text" id="editBookGenre"></div>
+        </div>
+        
+        <label>ISBN:</label>
+        <input type="text" id="editBookIsbn">
+        
+        <button class="btn-add" style="margin-top: 15px;" onclick="salvarEdicaoLivro()">💾 Salvar Alterações</button>
+    </div>
+</div>
+
+<div id="modalAutor" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="fecharModal('modalAutor')">&times;</span>
+        <h2>✏️ Editar Autor</h2>
+        <input type="hidden" id="editAuthId">
+        
+        <label>Nome:</label>
+        <input type="text" id="editAuthName">
+        <label>Nascimento:</label>
+        <input type="date" id="editAuthDate">
+        <label>Nacionalidade:</label>
+        <input type="text" id="editAuthNat">
+        
+        <button class="btn-add" style="margin-top: 15px;" onclick="salvarEdicaoAutor()">💾 Salvar Alterações</button>
+    </div>
+</div>
+
+<script>
+    let paginaAtual = 1;
+
+    window.onload = () => {
+        carregarAutores();
+        carregarLivros();
+    };
+
+    // --- FUNÇÕES DE MODAL ---
+    function abrirModal(id) { document.getElementById(id).style.display = 'block'; }
+    function fecharModal(id) { document.getElementById(id).style.display = 'none'; }
+    window.onclick = (e) => { if(e.target.className === 'modal') e.target.style.display = 'none'; }
+
+    // --- AUTORES ---
+    async function carregarAutores() {
+        const res = await fetch('/api/authors');
+        const autores = await res.json();
+
+        // 1. Preenche a lista lateral
+        const lista = document.getElementById('listaAutores');
+        lista.innerHTML = '';
+        
+        // 2. Preenche os Selects (Cadastro e Edição de Livro)
+        const opts = '<option value="">Selecione...</option>' + autores.map(a => `<option value="${a._id}">${a.name}</option>`).join('');
+        document.getElementById('addBookAuth').innerHTML = opts;
+        document.getElementById('editBookAuth').innerHTML = opts;
+
+        autores.forEach(a => {
+            const aStr = JSON.stringify(a).replace(/"/g, '&quot;');
+            lista.innerHTML += `
+                <li class="auth-item">
+                    <div>
+                        <strong>${a.name}</strong><br>
+                        <small>${a.nationality}</small>
+                    </div>
+                    <div>
+                        <button class="btn-icon edit" onclick="abrirEdicaoAutor(${aStr})">✎</button>
+                        <button class="btn-icon del" onclick="deletarAutor('${a._id}')">✕</button>
+                    </div>
+                </li>
+            `;
+        });
+    }
+
+    async function criarAutor() {
+        const dados = {
+            name: document.getElementById('addAuthName').value,
+            birthdate: document.getElementById('addAuthDate').value,
+            nationality: document.getElementById('addAuthNat').value
+        };
+        if(!dados.name) return alert("Nome obrigatório!");
+
+        await fetch('/api/authors', { method: 'POST', headers: {'Content-Type': 'json'}, body: JSON.stringify(dados) }); // Bugfix header
+        await fetch('/api/authors', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados) });
+        
+        document.getElementById('addAuthName').value = '';
+        carregarAutores(); // Recarrega lista e selects
+    }
+
+    async function salvarEdicaoAutor() {
+        const id = document.getElementById('editAuthId').value;
+        const dados = {
+            name: document.getElementById('editAuthName').value,
+            birthdate: document.getElementById('editAuthDate').value,
+            nationality: document.getElementById('editAuthNat').value
+        };
+        await fetch(`/api/authors/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados) });
+        fecharModal('modalAutor');
+        carregarAutores();
+        carregarLivros(); // Atualiza tabela de livros caso nome mude
+    }
+
+    function abrirEdicaoAutor(a) {
+        document.getElementById('editAuthId').value = a._id;
+        document.getElementById('editAuthName').value = a.name;
+        document.getElementById('editAuthDate').value = a.birthdate ? a.birthdate.split('T')[0] : '';
+        document.getElementById('editAuthNat').value = a.nationality;
+        abrirModal('modalAutor');
+    }
+
+    async function deletarAutor(id) {
+        if(confirm("Isso apagará o autor e TODOS os seus livros. Continuar?")) {
+            await fetch(`/api/authors/${id}`, { method: 'DELETE' });
+            carregarAutores();
+            carregarLivros();
+        }
+    }
+
+    // --- LIVROS ---
+    async function carregarLivros() {
+        const busca = document.getElementById('buscaLivro').value;
+        const res = await fetch(`/api/books?page=${paginaAtual}&search=${busca}`);
+        const data = await res.json();
+
+        document.getElementById('pageInfo').innerText = paginaAtual + " / " + (data.totalPages || 1);
+        const tbody = document.getElementById('tabelaLivros');
+        tbody.innerHTML = '';
+
+        if(data.books.length === 0) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Nada encontrado.</td></tr>';
+
+        data.books.forEach(b => {
+            const autorNome = b.authorData[0] ? b.authorData[0].name : 'Desconhecido';
+            const bStr = JSON.stringify(b).replace(/"/g, '&quot;');
+            
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${b.title}</strong><br><small>${b.genre}, ${b.publishedYear}</small></td>
+                    <td>${autorNome}</td>
+                    <td>${b.isbn}</td>
+                    <td>
+                        <button class="btn-icon edit" onclick="abrirEdicaoLivro(${bStr})">✎</button>
+                        <button class="btn-icon del" onclick="deletarLivro('${b._id}')">✕</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    async function criarLivro() {
+        const dados = {
+            authorId: document.getElementById('addBookAuth').value,
+            title: document.getElementById('addBookTitle').value,
+            publishedYear: document.getElementById('addBookYear').value,
+            genre: document.getElementById('addBookGenre').value,
+            isbn: document.getElementById('addBookIsbn').value
+        };
+
+        if(!dados.title || !dados.authorId) return alert("Preencha Título e Autor!");
+
+        const res = await fetch('/api/books', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados) });
+        const json = await res.json();
+
+        if(json.error) alert(json.error);
+        else {
+            document.getElementById('addBookTitle').value = '';
+            document.getElementById('addBookIsbn').value = '';
+            carregarLivros();
+        }
+    }
+
+    function abrirEdicaoLivro(b) {
+        document.getElementById('editBookId').value = b._id;
+        document.getElementById('editBookTitle').value = b.title;
+        document.getElementById('editBookAuth').value = b.authorId; // O Select já tem os autores carregados
+        document.getElementById('editBookYear').value = b.publishedYear;
+        document.getElementById('editBookGenre').value = b.genre;
+        document.getElementById('editBookIsbn').value = b.isbn;
+        abrirModal('modalLivro');
+    }
+
+    async function salvarEdicaoLivro() {
+        const id = document.getElementById('editBookId').value;
+        const dados = {
+            title: document.getElementById('editBookTitle').value,
+            authorId: document.getElementById('editBookAuth').value,
+            publishedYear: document.getElementById('editBookYear').value,
+            genre: document.getElementById('editBookGenre').value,
+            isbn: document.getElementById('editBookIsbn').value
+        };
+
+        await fetch(`/api/books/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados) });
+        fecharModal('modalLivro');
+        carregarLivros();
+    }
+
+    async function deletarLivro(id) {
+        if(confirm("Apagar livro?")) {
+            await fetch(`/api/books/${id}`, { method: 'DELETE' });
+            carregarLivros();
+        }
+    }
+
+    function mudarPagina(delta) {
+        if(paginaAtual + delta > 0) {
+            paginaAtual += delta;
+            carregarLivros();
+        }
+    }
+</script>
+</body>
+</html>

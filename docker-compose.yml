@@ -1,0 +1,11 @@
+version: '3.8'
+services:
+  mongo-db:
+    image: mongo:latest
+    container_name: mongo-nativo
+    ports:
+      - "27017:27017"
+    volumes:
+      - dados-mongo:/data/db
+volumes:
+  dados-mongo:
